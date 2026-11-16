@@ -338,7 +338,6 @@ body.dark .physics-lesson {
     }
 }
 
-/* 일상 속 물리학 서비스 전용 스타일 */
 .brand-text { color: var(--ink); font-size: 18px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .site-header nav { flex-wrap: wrap; }
 
@@ -411,4 +410,35 @@ body.dark .field input[type="email"] { border-color: var(--line); }
 .choice-card input:disabled + span { opacity: .55; background: var(--surface-soft); cursor: not-allowed; }
 
 .setup-message.is-pending { color: var(--blue); background: var(--lavender); }
+
+.site-header nav.main-nav { display: block; margin-left: auto; }
+.nav-list { display: flex; align-items: center; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.site-header .nav-link { display: block; padding: 8px 12px; border-radius: 9px; color: var(--muted); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.site-header .nav-link:hover { color: var(--blue); background: var(--surface-soft); }
+.site-header .nav-link.is-current { color: var(--blue); background: var(--lavender); box-shadow: inset 0 -2px 0 var(--blue); }
+.menu-button { display: none; flex: none; min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; }
+.menu-button[aria-expanded="true"] { border-color: var(--blue); color: var(--blue); }
+#exploration-history, #steps, #planner, #subscribe { scroll-margin-top: 96px; }
+
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.filter-button { min-height: 42px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--surface); font-size: 14px; font-weight: 700; }
+.filter-button:hover { border-color: var(--blue); color: var(--blue); }
+.filter-button.is-selected { border-color: var(--blue); color: #fff; background: var(--blue); }
+body.dark .filter-button.is-selected { color: #08143b; }
+.result-count { margin: 0 0 16px; color: var(--ink); font-size: 14px; font-weight: 700; }
+.empty-state > p { margin-bottom: 0; }
+.empty-state > .button { margin-top: 18px; }
+
+@media (max-width: 600px) {
+  .header-inner { position: relative; flex-wrap: nowrap; min-height: 64px; padding-block: 0; gap: 8px; }
+  .brand-text { margin-right: auto; font-size: 17px; }
+  .menu-button { display: inline-flex; align-items: center; order: 3; min-height: 36px; padding: 5px 11px; font-size: 12px; }
+  .theme-button { order: 2; }
+  .site-header nav.main-nav { display: none; position: absolute; top: 100%; left: -16px; right: -16px; width: auto; margin: 0; padding: 8px 16px 14px; border-bottom: 1px solid var(--line); background: var(--surface); box-shadow: 0 12px 24px rgba(17, 31, 70, .08); }
+  .site-header nav.main-nav.is-open { display: block; }
+  .nav-list { flex-direction: column; align-items: stretch; gap: 4px; }
+  .site-header .nav-link { padding: 12px 14px; font-size: 15px; }
+  .site-header .nav-link.is-current { box-shadow: inset 3px 0 0 var(--blue); }
+  #exploration-history, #steps, #planner, #subscribe, .exploration-result { scroll-margin-top: 80px; }
+}
 .setup-message.is-failure { color: var(--danger); background: var(--danger-bg); }

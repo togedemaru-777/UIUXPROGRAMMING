@@ -12,6 +12,57 @@ themeButton.addEventListener("click", () => {
   themeButton.setAttribute("aria-pressed", String(dark));
 });
 
+const navLinks = [...document.querySelectorAll(".nav-link")];
+
+function updateCurrentNav() {
+  const hash = decodeURIComponent(location.hash);
+  navLinks.forEach((link) => {
+    const isCurrent = link.getAttribute("href") === hash;
+    link.classList.toggle("is-current", isCurrent);
+    if (isCurrent) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function markLocation(hash) {
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+  updateCurrentNav();
+}
+
+window.addEventListener("hashchange", updateCurrentNav);
+window.addEventListener("popstate", updateCurrentNav);
+window.addEventListener("pageshow", updateCurrentNav);
+updateCurrentNav();
+
+const menuButton = document.querySelector("#menuButton");
+const mainNav = document.querySelector("#mainNav");
+const mobileQuery = window.matchMedia("(max-width: 600px)");
+
+function setMenuOpen(open) {
+  mainNav.classList.toggle("is-open", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.textContent = open ? "메뉴 닫기" : "메뉴 열기";
+}
+
+menuButton.addEventListener("click", () => {
+  setMenuOpen(menuButton.getAttribute("aria-expanded") !== "true");
+});
+
+navLinks.forEach((link) => {
+  link.addEventListener("click", () => {
+    if (mobileQuery.matches) setMenuOpen(false);
+  });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
+    setMenuOpen(false);
+    menuButton.focus();
+  }
+});
+
+mobileQuery.addEventListener("change", () => setMenuOpen(false));
+
 function renderTopicOptions() {
   const optionList = document.querySelector("#topic-option-list");
 
@@ -107,13 +158,59 @@ function syncTopicOptions() {
   });
 }
 
+const filterButtons = [...document.querySelectorAll(".filter-button")];
+const viewedTopicCount = document.querySelector("#viewed-topic-count");
+const viewedTopicEmptyText = document.querySelector("#viewed-topic-empty-text");
+const viewedTopicEmptyLink = document.querySelector("#viewed-topic-empty-link");
+const viewedTopicReset = document.querySelector("#viewed-topic-reset");
+const filterLabels = { all: "전체", reading: "읽는 중", complete: "탐구 완료" };
+let currentFilter = "all";
+
+function getFilteredTopics() {
+  if (currentFilter === "reading") return viewedTopics.filter((record) => !record.completed);
+  if (currentFilter === "complete") return viewedTopics.filter((record) => record.completed);
+  return viewedTopics;
+}
+
+function setFilter(filter) {
+  currentFilter = filterLabels[filter] ? filter : "all";
+  filterButtons.forEach((button) => {
+    const selected = button.dataset.filter === currentFilter;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  renderViewedTopics();
+}
+
+filterButtons.forEach((button) => {
+  button.addEventListener("click", () => setFilter(button.dataset.filter));
+});
+viewedTopicReset.addEventListener("click", () => setFilter("all"));
+
 function renderViewedTopics() {
   syncTopicOptions();
   viewedTopicList.replaceChildren();
-  viewedTopicEmpty.hidden = viewedTopics.length !== 0;
-  viewedTopicList.hidden = viewedTopics.length === 0;
+  const visibleTopics = getFilteredTopics();
+  const hasAny = viewedTopics.length > 0;
+  const hasVisible = visibleTopics.length > 0;
 
-  viewedTopics.forEach((record) => {
+  viewedTopicCount.textContent = currentFilter === "all"
+    ? "전체 " + viewedTopics.length + "개 주제"
+    : "‘" + filterLabels[currentFilter] + "’ " + visibleTopics.length + "개 / 전체 " + viewedTopics.length + "개";
+
+  viewedTopicEmpty.hidden = hasVisible;
+  viewedTopicList.hidden = !hasVisible;
+  if (!hasAny) {
+    viewedTopicEmptyText.textContent = "아직 한 번 본 탐구 주제가 없습니다. 탐구 설정에서 첫 주제를 골라 읽어 보세요.";
+  } else if (!hasVisible) {
+    viewedTopicEmptyText.textContent = currentFilter === "complete"
+      ? "‘탐구 완료’ 상태인 주제가 없습니다. 읽는 중인 주제를 끝까지 읽고 ‘읽기 완료’를 눌러 보세요."
+      : "‘읽는 중’ 상태인 주제가 없습니다. 본 주제를 모두 완료했어요.";
+  }
+  viewedTopicEmptyLink.hidden = hasAny;
+  viewedTopicReset.hidden = !hasAny;
+
+  visibleTopics.forEach((record) => {
     const topic = explorationTopics.find((item) => item.id === record.topicId);
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -167,6 +264,7 @@ function showStep(number, moveFocus = true) {
   const heading = flowSteps[number - 1].querySelector("h3");
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
+  markLocation("#planner");
   document.querySelector("#planner").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
@@ -276,7 +374,6 @@ topicRadios.forEach((radio) => {
   });
 });
 
-// Enter 입력도 버튼과 같은 단계 이동으로 처리합니다.
 planForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (isSubmitting) return;
@@ -321,6 +418,7 @@ function showExploration(topicId, title) {
   explorationResult.hidden = false;
   showTopicButton.setAttribute("aria-expanded", "true");
   explorationTitle.focus({ preventScroll: true });
+  markLocation("#planner");
   explorationResult.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -348,6 +446,7 @@ function resetExplorationSetup() {
   document.querySelector("#summary-memo").textContent = "";
 
   showStep(1, false);
+  markLocation("#planner");
   document.querySelector("#planner").scrollIntoView({ behavior: "smooth", block: "start" });
   titleInput.focus({ preventScroll: true });
 }
@@ -369,7 +468,6 @@ explorationNext.addEventListener("click", () => {
 
 renderViewedTopics();
 
-// 새로운 탐구 소식 받기
 const subscribeForm = document.querySelector("#subscribe-form");
 const subscribeEmail = document.querySelector("#email");
 const subscribeButton = document.querySelector("#subscribeButton");

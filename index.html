@@ -15,10 +15,14 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand brand-text" href="#top">일상 속 물리학</a>
-      <nav aria-label="주요 메뉴">
-        <a href="#steps">이용 방법</a>
-        <a href="#planner">탐구 설정</a>
-        <a href="#subscribe">소식 받기</a>
+      <button id="menuButton" class="menu-button" type="button" aria-controls="mainNav" aria-expanded="false">메뉴 열기</button>
+      <nav id="mainNav" class="main-nav" aria-label="주요 메뉴">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#steps">이용 방법</a></li>
+          <li><a class="nav-link" href="#planner">탐구 설정</a></li>
+          <li><a class="nav-link" href="#exploration-history">내 탐구 기록</a></li>
+          <li><a class="nav-link" href="#subscribe">소식 받기</a></li>
+        </ul>
       </nav>
       <button id="themeButton" class="theme-button" type="button" aria-pressed="false">다크 모드</button>
     </div>
@@ -144,10 +148,20 @@
 
     <section id="exploration-history" class="section container" aria-labelledby="history-title">
       <div class="section-heading">
-        <div><p class="eyebrow">MY EXPLORATION</p><h2 id="history-title">한 번 본 탐구 주제</h2></div>
-        <p>이미 읽은 주제를 다시 열어 볼 수 있습니다. 내용은 이 브라우저에만 보관됩니다.</p>
+        <div><p class="eyebrow">MY EXPLORATION</p><h2 id="history-title">내 탐구 기록</h2></div>
+        <p>한 번 본 탐구 주제를 진행 상태별로 골라 보고 다시 열 수 있습니다. 내용은 이 브라우저에만 보관됩니다.</p>
       </div>
-      <p id="viewed-topic-empty" class="empty-state">아직 한 번 본 탐구 주제가 없습니다.</p>
+      <div class="filter-bar" role="group" aria-label="진행 상태 필터">
+        <button class="filter-button is-selected" type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button class="filter-button" type="button" data-filter="reading" aria-pressed="false">읽는 중</button>
+        <button class="filter-button" type="button" data-filter="complete" aria-pressed="false">탐구 완료</button>
+      </div>
+      <p id="viewed-topic-count" class="result-count" aria-live="polite"></p>
+      <div id="viewed-topic-empty" class="empty-state">
+        <p id="viewed-topic-empty-text"></p>
+        <a id="viewed-topic-empty-link" class="button button-secondary" href="#planner">탐구 설정하러 가기</a>
+        <button id="viewed-topic-reset" class="button button-secondary" type="button">전체 보기</button>
+      </div>
       <ul id="viewed-topic-list" class="viewed-topic-list" hidden></ul>
     </section>
 
