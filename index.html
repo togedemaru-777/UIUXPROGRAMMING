@@ -12,6 +12,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#top">본문 바로가기</a>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand brand-text" href="#top">일상 속 물리학</a>
@@ -28,7 +29,7 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <section id="about" class="hero container" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">Everyday Physics</p>
@@ -38,7 +39,7 @@
         <a class="button button-primary" href="#planner">탐구 설정하기 <span aria-hidden="true">↗</span></a>
       </div>
       <figure class="hero-image">
-        <img src="assets/img/img.jpeg" alt="물리학과 관련된 정보를 확인하는 이미지">
+        <img src="assets/img/img.jpeg" alt="책상에서 노트북과 공책을 보며 공부하는 학생 주위로 빛나는 전구와 서로 밀어내는 자석, 원자 그림이 떠 있는 장면">
       </figure>
     </section>
 
@@ -80,7 +81,7 @@
             <div class="field">
               <label for="nickname">탐구자 이름 <span class="optional">선택</span></label>
               <input id="nickname" name="nickname" type="text" maxlength="10" aria-describedby="nicknameCount">
-              <p id="nicknameCount" class="field-help" aria-live="polite">0 / 10자</p>
+              <p id="nicknameCount" class="field-help">0 / 10자</p>
             </div>
             <div class="step-actions step-actions-end"><button id="title-next" class="button button-primary" type="button">탐구 주제 선택하기 <span aria-hidden="true">→</span></button></div>
           </div>
@@ -137,9 +138,17 @@
     </section>
 
     <section id="exploration-result" class="exploration-result container" aria-labelledby="exploration-title" hidden>
-      <h1 id="exploration-title" tabindex="-1"></h1>
-      <h2 id="exploration-topic"></h2>
-      <p id="exploration-status" class="exploration-status" role="status"></p>
+      <div class="exploration-head">
+        <div class="exploration-head-text">
+          <h1 id="exploration-title" tabindex="-1"></h1>
+          <h2 id="exploration-topic"></h2>
+          <p id="exploration-status" class="exploration-status" role="status"></p>
+        </div>
+        <div id="exploration-memo-box" class="exploration-memo-box" hidden>
+          <button id="exploration-memo-button" class="button button-secondary" type="button" aria-expanded="false" aria-controls="exploration-memo">메모 보기</button>
+          <p id="exploration-memo" class="exploration-memo" hidden></p>
+        </div>
+      </div>
       <div id="exploration-content" class="exploration-content"></div>
       <div class="exploration-next-actions">
         <button id="exploration-next" class="button button-primary" type="button">읽기 완료 후 다른 탐구 시작하기</button>

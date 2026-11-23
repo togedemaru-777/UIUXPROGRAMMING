@@ -22,6 +22,8 @@ function updateCurrentNav() {
     if (isCurrent) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
   });
+  const currentLink = navLinks.find((link) => link.hasAttribute("aria-current"));
+  document.title = currentLink ? currentLink.textContent.trim() + " | 일상 속 물리학" : "일상 속 물리학";
 }
 
 function markLocation(hash) {
@@ -109,6 +111,9 @@ const explorationTitle = document.querySelector("#exploration-title");
 const explorationTopic = document.querySelector("#exploration-topic");
 const explorationContent = document.querySelector("#exploration-content");
 const explorationStatus = document.querySelector("#exploration-status");
+const explorationMemoBox = document.querySelector("#exploration-memo-box");
+const explorationMemoButton = document.querySelector("#exploration-memo-button");
+const explorationMemo = document.querySelector("#exploration-memo");
 const explorationNext = document.querySelector("#exploration-next");
 const viewedTopicEmpty = document.querySelector("#viewed-topic-empty");
 const viewedTopicList = document.querySelector("#viewed-topic-list");
@@ -120,7 +125,7 @@ let currentExploration = null;
 let isSubmitting = false;
 let viewedTopics = loadViewedTopics();
 
-const formData = { title: "", nickname: "", topic: "", topicId: "" };
+const formData = { title: "", nickname: "", topic: "", topicId: "", memo: "" };
 
 function loadViewedTopics() {
   try {
@@ -132,7 +137,7 @@ function loadViewedTopics() {
       if (!item || typeof item.title !== "string" || !item.title.trim()) return;
       if (!explorationTopics.some((topic) => topic.id === item.topicId)) return;
       if (restored.some((record) => record.topicId === item.topicId)) return;
-      restored.push({ topicId: item.topicId, title: item.title, completed: item.completed === true });
+      restored.push({ topicId: item.topicId, title: item.title, completed: item.completed === true, memo: typeof item.memo === "string" ? item.memo : "" });
     });
     return restored;
   } catch {
@@ -185,7 +190,10 @@ function setFilter(filter) {
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => setFilter(button.dataset.filter));
 });
-viewedTopicReset.addEventListener("click", () => setFilter("all"));
+viewedTopicReset.addEventListener("click", () => {
+  setFilter("all");
+  filterButtons.find((button) => button.dataset.filter === "all").focus();
+});
 
 function renderViewedTopics() {
   syncTopicOptions();
@@ -194,9 +202,13 @@ function renderViewedTopics() {
   const hasAny = viewedTopics.length > 0;
   const hasVisible = visibleTopics.length > 0;
 
-  viewedTopicCount.textContent = currentFilter === "all"
-    ? "전체 " + viewedTopics.length + "개 주제"
-    : "‘" + filterLabels[currentFilter] + "’ " + visibleTopics.length + "개 / 전체 " + viewedTopics.length + "개";
+  if (currentFilter === "all") {
+    viewedTopicCount.textContent = "전체 " + viewedTopics.length + "개 주제";
+  } else if (hasVisible) {
+    viewedTopicCount.textContent = "‘" + filterLabels[currentFilter] + "’ " + visibleTopics.length + "개 / 전체 " + viewedTopics.length + "개";
+  } else {
+    viewedTopicCount.textContent = "‘" + filterLabels[currentFilter] + "’ 주제가 없습니다. 다른 조건을 선택해 보세요.";
+  }
 
   viewedTopicEmpty.hidden = hasVisible;
   viewedTopicList.hidden = !hasVisible;
@@ -226,18 +238,37 @@ function renderViewedTopics() {
     const title = document.createElement("span");
     title.className = "viewed-topic-title";
     title.textContent = record.title;
+    const memo = document.createElement("span");
+    memo.className = record.memo ? "viewed-topic-memo" : "viewed-topic-memo is-empty";
+    memo.textContent = record.memo ? "메모 있음 · " + record.memo : "메모 없음";
     const action = document.createElement("span");
     action.className = "viewed-topic-action";
     action.textContent = "다시 보기";
 
-    button.append(status, name, title, action);
-    button.addEventListener("click", () => showExploration(record.topicId, record.title));
+    button.append(status, name, title, memo, action);
+    button.addEventListener("click", () => showExploration(record.topicId, record.title, record.memo));
     item.append(button);
     viewedTopicList.append(item);
   });
 }
 
+function setResultMemo(memo) {
+  explorationMemo.textContent = memo;
+  explorationMemoBox.hidden = !memo;
+  explorationMemo.hidden = true;
+  explorationMemoButton.textContent = "메모 보기";
+  explorationMemoButton.setAttribute("aria-expanded", "false");
+}
+
+explorationMemoButton.addEventListener("click", () => {
+  const open = explorationMemo.hidden;
+  explorationMemo.hidden = !open;
+  explorationMemoButton.textContent = open ? "메모 닫기" : "메모 보기";
+  explorationMemoButton.setAttribute("aria-expanded", String(open));
+});
+
 function clearExplorationResult() {
+  setResultMemo("");
   currentExploration = null;
   explorationStatus.textContent = "";
   explorationStatus.classList.remove("is-complete");
@@ -341,12 +372,14 @@ async function submitSetup() {
 
   try {
     await wait(800);
+    const memo = memoInput.disabled ? "" : memoInput.value.trim();
     saveSetup({
       title: formData.title,
       nickname: formData.nickname,
       topicId: formData.topicId,
-      memo: memoInput.disabled ? "" : memoInput.value.trim()
+      memo: memo
     });
+    formData.memo = memo;
     setSubmitting(false);
     finishButton.innerHTML = finishButtonLabel;
     setSetupMessage("‘" + formData.title + "’ 탐구 설정을 저장했습니다.", "success");
@@ -391,7 +424,7 @@ summaryPrev.addEventListener("click", () => {
   showStep(2);
 });
 
-function showExploration(topicId, title) {
+function showExploration(topicId, title, memo) {
   const topic = explorationTopics.find((item) => item.id === topicId);
   if (!topic || !title) return;
 
@@ -401,16 +434,18 @@ function showExploration(topicId, title) {
   explorationTopic.textContent = topic.title;
   explorationContent.replaceChildren();
   explorationNext.disabled = !hasContent;
+  setResultMemo("");
 
   if (hasContent) {
     explorationContent.append(template.content.cloneNode(true));
     const previous = viewedTopics.find((record) => record.topicId === topic.id);
-    const record = { topicId: topic.id, title: title, completed: previous ? previous.completed : false };
+    const record = { topicId: topic.id, title: title, completed: previous ? previous.completed : false, memo: memo !== undefined ? memo : previous ? previous.memo : "" };
     viewedTopics = viewedTopics.filter((item) => item.topicId !== topic.id);
     viewedTopics.unshift(record);
     currentExploration = { topicId: topic.id, title: title };
     explorationStatus.textContent = record.completed ? "탐구 완료" : "읽는 중";
     explorationStatus.classList.toggle("is-complete", record.completed);
+    setResultMemo(record.memo);
     saveViewedTopics();
     renderViewedTopics();
   }
@@ -423,7 +458,7 @@ function showExploration(topicId, title) {
 }
 
 showTopicButton.addEventListener("click", () => {
-  showExploration(formData.topicId, formData.title);
+  showExploration(formData.topicId, formData.title, formData.memo);
 });
 
 function resetExplorationSetup() {
@@ -436,6 +471,7 @@ function resetExplorationSetup() {
   formData.nickname = "";
   formData.topic = "";
   formData.topicId = "";
+  formData.memo = "";
   nicknameCount.textContent = "0 / " + nicknameInput.maxLength + "자";
   titleError.textContent = "";
   topicError.textContent = "";
