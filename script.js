@@ -38,7 +38,7 @@ updateCurrentNav();
 
 const menuButton = document.querySelector("#menuButton");
 const mainNav = document.querySelector("#mainNav");
-const mobileQuery = window.matchMedia("(max-width: 600px)");
+const mobileQuery = window.matchMedia("(max-width: 900px)");
 
 function setMenuOpen(open) {
   mainNav.classList.toggle("is-open", open);
@@ -137,7 +137,7 @@ function loadViewedTopics() {
       if (!item || typeof item.title !== "string" || !item.title.trim()) return;
       if (!explorationTopics.some((topic) => topic.id === item.topicId)) return;
       if (restored.some((record) => record.topicId === item.topicId)) return;
-      restored.push({ topicId: item.topicId, title: item.title, completed: item.completed === true, memo: typeof item.memo === "string" ? item.memo : "" });
+      restored.push({ topicId: item.topicId, title: item.title, completed: item.completed === true, memo: typeof item.memo === "string" ? item.memo : "", viewedAt: typeof item.viewedAt === "string" ? item.viewedAt : "" });
     });
     return restored;
   } catch {
@@ -195,6 +195,62 @@ viewedTopicReset.addEventListener("click", () => {
   filterButtons.find((button) => button.dataset.filter === "all").focus();
 });
 
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function createTopicCard(record) {
+  const topic = explorationTopics.find((item) => item.id === record.topicId);
+  const card = document.createElement("li");
+  card.className = record.completed ? "topic-card is-complete" : "topic-card";
+
+  const top = document.createElement("div");
+  top.className = "topic-card-top";
+  top.append(createText("span", "topic-card-state", record.completed ? "탐구 완료" : "읽는 중"));
+
+  const date = new Date(record.viewedAt);
+  if (record.viewedAt && !Number.isNaN(date.getTime())) {
+    const dateText = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric", month: "long", day: "numeric"
+    }).format(date);
+    const time = createText("time", "topic-card-date", dateText + " 열람");
+    time.dateTime = date.toISOString();
+    top.append(time);
+  }
+
+  const icon = createText("span", "topic-card-icon", "↗");
+  icon.setAttribute("aria-hidden", "true");
+  card.append(top, icon);
+  card.append(createText("h3", "topic-card-name", topic.title));
+  card.append(createText("p", "topic-card-title", record.title));
+  card.append(createText(
+    "p", record.memo ? "topic-card-memo" : "topic-card-memo is-empty",
+    record.memo ? "메모 있음 · " + record.memo : "메모 없음"
+  ));
+
+  const actions = document.createElement("div");
+  actions.className = "topic-card-actions";
+  const openButton = createText("button", "button button-secondary", "다시 보기");
+  openButton.type = "button";
+  openButton.dataset.action = "open";
+  openButton.dataset.id = record.topicId;
+
+  const toggleButton = createText(
+    "button", "button button-text",
+    record.completed ? "읽는 중으로 되돌리기" : "탐구 완료로 표시"
+  );
+  toggleButton.type = "button";
+  toggleButton.dataset.action = "toggle";
+  toggleButton.dataset.id = record.topicId;
+
+  actions.append(openButton, toggleButton);
+  card.append(actions);
+  return card;
+}
+
 function renderViewedTopics() {
   syncTopicOptions();
   viewedTopicList.replaceChildren();
@@ -223,32 +279,7 @@ function renderViewedTopics() {
   viewedTopicReset.hidden = !hasAny;
 
   visibleTopics.forEach((record) => {
-    const topic = explorationTopics.find((item) => item.id === record.topicId);
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "viewed-topic-button";
-
-    const status = document.createElement("span");
-    status.className = record.completed ? "viewed-topic-status is-complete" : "viewed-topic-status";
-    status.textContent = record.completed ? "탐구 완료" : "읽는 중";
-    const name = document.createElement("strong");
-    name.className = "viewed-topic-name";
-    name.textContent = topic.title;
-    const title = document.createElement("span");
-    title.className = "viewed-topic-title";
-    title.textContent = record.title;
-    const memo = document.createElement("span");
-    memo.className = record.memo ? "viewed-topic-memo" : "viewed-topic-memo is-empty";
-    memo.textContent = record.memo ? "메모 있음 · " + record.memo : "메모 없음";
-    const action = document.createElement("span");
-    action.className = "viewed-topic-action";
-    action.textContent = "다시 보기";
-
-    button.append(status, name, title, memo, action);
-    button.addEventListener("click", () => showExploration(record.topicId, record.title, record.memo));
-    item.append(button);
-    viewedTopicList.append(item);
+    viewedTopicList.append(createTopicCard(record));
   });
 }
 
@@ -439,7 +470,7 @@ function showExploration(topicId, title, memo) {
   if (hasContent) {
     explorationContent.append(template.content.cloneNode(true));
     const previous = viewedTopics.find((record) => record.topicId === topic.id);
-    const record = { topicId: topic.id, title: title, completed: previous ? previous.completed : false, memo: memo !== undefined ? memo : previous ? previous.memo : "" };
+    const record = { topicId: topic.id, title: title, completed: previous ? previous.completed : false, memo: memo !== undefined ? memo : previous ? previous.memo : "", viewedAt: new Date().toISOString() };
     viewedTopics = viewedTopics.filter((item) => item.topicId !== topic.id);
     viewedTopics.unshift(record);
     currentExploration = { topicId: topic.id, title: title };
@@ -523,4 +554,29 @@ subscribeForm.addEventListener("submit", (event) => {
   subscribeMessage.classList.add("is-success");
   subscribeButton.textContent = "신청 완료";
   subscribeButton.disabled = true;
+});
+
+viewedTopicList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const record = viewedTopics.find((item) => item.topicId === button.dataset.id);
+  if (!record) return;
+
+  if (button.dataset.action === "open") {
+    showExploration(record.topicId, record.title, record.memo);
+    return;
+  }
+
+  if (button.dataset.action !== "toggle") return;
+  record.completed = !record.completed;
+  saveViewedTopics();
+  renderViewedTopics();
+  if (currentExploration && currentExploration.topicId === record.topicId) {
+    explorationStatus.textContent = record.completed ? "탐구 완료" : "읽는 중";
+    explorationStatus.classList.toggle("is-complete", record.completed);
+  }
+
+  const nextButton = viewedTopicList.querySelector('button[data-action="toggle"][data-id="' + record.topicId + '"]');
+  const selectedFilter = document.querySelector('.filter-button[aria-pressed="true"]');
+  (nextButton || selectedFilter).focus();
 });
