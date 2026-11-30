@@ -193,6 +193,19 @@
 
   </main>
 
+  <dialog id="confirm-dialog" class="plan-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-text">
+    <div class="dialog-top">
+      <p class="eyebrow">상태 변경 확인</p>
+      <button id="confirm-dialog-close" class="icon-button" type="button" aria-label="창 닫기"><span aria-hidden="true">×</span></button>
+    </div>
+    <h2 id="confirm-dialog-title"></h2>
+    <p id="confirm-dialog-text" class="dialog-status"></p>
+    <div class="dialog-actions">
+      <button id="confirm-dialog-cancel" class="button button-secondary" type="button">취소</button>
+      <button id="confirm-dialog-ok" class="button button-primary" type="button"></button>
+    </div>
+  </dialog>
+
   <footer class="site-footer"><div class="container"><span class="brand brand-text">일상 속 물리학</span><small>ⓒ 2026 일상 속 물리학</small></div></footer>
 
     <template id="content-bulb">

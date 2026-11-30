@@ -556,6 +556,58 @@ subscribeForm.addEventListener("submit", (event) => {
   subscribeButton.disabled = true;
 });
 
+const confirmDialog = document.querySelector("#confirm-dialog");
+const confirmDialogTitle = document.querySelector("#confirm-dialog-title");
+const confirmDialogText = document.querySelector("#confirm-dialog-text");
+const confirmDialogOk = document.querySelector("#confirm-dialog-ok");
+let confirmAction = null;
+let confirmReturnFocus = null;
+
+function openConfirmDialog(options) {
+  confirmDialogTitle.textContent = options.title;
+  confirmDialogText.textContent = options.text;
+  confirmDialogOk.textContent = options.confirmLabel;
+  confirmAction = options.onConfirm;
+  confirmReturnFocus = options.returnFocus;
+  confirmDialog.showModal();
+  confirmDialogOk.focus();
+}
+
+function closeConfirmDialog(confirmed) {
+  const action = confirmAction;
+  const returnFocus = confirmReturnFocus;
+  confirmAction = null;
+  confirmReturnFocus = null;
+  if (confirmDialog.open) confirmDialog.close();
+  if (confirmed && action) action();
+  else if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+}
+
+confirmDialogOk.addEventListener("click", () => closeConfirmDialog(true));
+document.querySelector("#confirm-dialog-cancel").addEventListener("click", () => closeConfirmDialog(false));
+document.querySelector("#confirm-dialog-close").addEventListener("click", () => closeConfirmDialog(false));
+confirmDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeConfirmDialog(false);
+});
+confirmDialog.addEventListener("click", (event) => {
+  if (event.target === confirmDialog) closeConfirmDialog(false);
+});
+
+function toggleTopicRecord(record) {
+  record.completed = !record.completed;
+  saveViewedTopics();
+  renderViewedTopics();
+  if (currentExploration && currentExploration.topicId === record.topicId) {
+    explorationStatus.textContent = record.completed ? "탐구 완료" : "읽는 중";
+    explorationStatus.classList.toggle("is-complete", record.completed);
+  }
+
+  const nextButton = viewedTopicList.querySelector('button[data-action="toggle"][data-id="' + record.topicId + '"]');
+  const selectedFilter = document.querySelector('.filter-button[aria-pressed="true"]');
+  (nextButton || selectedFilter).focus();
+}
+
 viewedTopicList.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -568,15 +620,12 @@ viewedTopicList.addEventListener("click", (event) => {
   }
 
   if (button.dataset.action !== "toggle") return;
-  record.completed = !record.completed;
-  saveViewedTopics();
-  renderViewedTopics();
-  if (currentExploration && currentExploration.topicId === record.topicId) {
-    explorationStatus.textContent = record.completed ? "탐구 완료" : "읽는 중";
-    explorationStatus.classList.toggle("is-complete", record.completed);
-  }
-
-  const nextButton = viewedTopicList.querySelector('button[data-action="toggle"][data-id="' + record.topicId + '"]');
-  const selectedFilter = document.querySelector('.filter-button[aria-pressed="true"]');
-  (nextButton || selectedFilter).focus();
+  const nextState = record.completed ? "읽는 중" : "탐구 완료";
+  openConfirmDialog({
+    title: record.completed ? "읽는 중으로 되돌릴까요?" : "탐구 완료로 표시할까요?",
+    text: "‘" + record.title + "’ 탐구가 ‘" + nextState + "’ 상태로 바뀌고, 내 탐구 기록 카드와 필터 결과에 바로 반영됩니다.",
+    confirmLabel: record.completed ? "읽는 중으로 되돌리기" : "탐구 완료로 표시",
+    returnFocus: button,
+    onConfirm: () => toggleTopicRecord(record)
+  });
 });
